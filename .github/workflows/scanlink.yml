@@ -1,0 +1,50 @@
+name: ScanLinkAI
+
+on:
+  # Runs every day at 06:00 UTC (01:00 EST).
+  schedule:
+    - cron: '0 6 * * *'
+  push:
+    branches: [main, master]
+    paths:
+      - ScanLinkAI.cpp
+      - CMakeLists.txt
+      - scripts/scanlink-check.sh
+      - .github/workflows/scanlink.yml
+  pull_request:
+    branches: [main, master]
+    paths:
+      - ScanLinkAI.cpp
+      - CMakeLists.txt
+      - scripts/scanlink-check.sh
+      - .github/workflows/scanlink.yml
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure with CMake
+        run: cmake -S . -B build
+
+      - name: Build project
+        run: cmake --build build --config Debug
+
+      - name: Run smoke test
+        shell: powershell
+        run: |
+          $exe = "build\Debug\ScanLinkAI.exe"
+          if (-not (Test-Path $exe)) { throw "Executable missing: $exe" }
+          Set-Content -Path smoke-input.txt -Value "1","2","3","4","AI-001","5","AI-001","6","AI-001","0"
+          cmd /c "`"$exe`" < smoke-input.txt > smoke-output.txt"
+          $exitCode = $LASTEXITCODE
+          $output = Get-Content smoke-output.txt -Raw
+          Write-Output $output
+          if ($exitCode -ne 0) { throw "Executable exited with code $exitCode" }
+          if (-not ($output -match "AI-001 \| Sample AI Model")) { throw "Missing target AI-001 in output" }
+          if (-not ($output -match "Scan complete")) { throw "Missing scan result in output" }
+          if (-not ($output -match "Capability coverage: 57.1%")) { throw "Missing diagnostics coverage in output" }
+          if (-not ($output -match "Upgrade: Memory Bridge")) { throw "Missing upgrade recommendation in output" }
+          if (-not ($output -match "ScanLink shutting down")) { throw "Missing clean shutdown in output" }
+          Write-Output "Test passed: ScanLinkAI.exe ran, exited 0, scanned targets, reported diagnostics and upgrades."
