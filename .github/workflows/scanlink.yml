@@ -8,6 +8,7 @@ on:
     branches: [main, master]
     paths:
       - ScanLinkAI.cpp
+      - VoiceAgent/**
       - CMakeLists.txt
       - scripts/scanlink-check.sh
       - .github/workflows/scanlink.yml
@@ -15,6 +16,7 @@ on:
     branches: [main, master]
     paths:
       - ScanLinkAI.cpp
+      - VoiceAgent/**
       - CMakeLists.txt
       - scripts/scanlink-check.sh
       - .github/workflows/scanlink.yml
